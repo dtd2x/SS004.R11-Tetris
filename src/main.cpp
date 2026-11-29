@@ -5,11 +5,20 @@
 #include "render/Layout.h"
 #include "render/Renderer.h"
 #include "render/Theme.h"
+#include "render/Particles.h"
+#include "audio/Audio.h"
 #include <SFML/Graphics.hpp>
 #include <ctime>
 #include <cstdlib>
 
 enum class Screen { Menu, Playing, Paused, Result };
+
+static std::string today() {
+    std::time_t t = std::time(nullptr);
+    char buf[16];
+    std::strftime(buf, sizeof buf, "%Y-%m-%d", std::localtime(&t));
+    return buf;
+}
 
 int main(int argc, char** argv) {
     (void)argc;
@@ -23,8 +32,12 @@ int main(int argc, char** argv) {
     Game game;
     Input input;
     Renderer renderer;
+    Particles particles;
+    Audio audio;
     HighScore scores;
     renderer.init();
+    audio.load();
+    scores.load(dataPath("highscores.txt"));
     int themeIdx = loadThemeIndex();
     game.reset(Mode::Marathon);   // de man hinh menu co board phia sau
     game.events.clear();
@@ -37,7 +50,10 @@ int main(int argc, char** argv) {
     auto startGame = [&](Mode m) {
         game.reset(m);
         input.reset();
+        particles.clear();
         fallTimer = 0.f;
+        audio.stopMusic();
+        audio.playMusic();
         screen = Screen::Playing;
     };
 
@@ -56,8 +72,8 @@ int main(int argc, char** argv) {
 
             if (screen == Screen::Menu) {
                 const int N = 5;   // Marathon, Sprint, Ultra, Theme, Thoat
-                if (k == sf::Keyboard::Up)   menuSel = (menuSel + N - 1) % N;
-                if (k == sf::Keyboard::Down) menuSel = (menuSel + 1) % N;
+                if (k == sf::Keyboard::Up)   { menuSel = (menuSel + N - 1) % N; audio.playMenu(); }
+                if (k == sf::Keyboard::Down) { menuSel = (menuSel + 1) % N;     audio.playMenu(); }
                 if (k == sf::Keyboard::Enter) {
                     if (menuSel == 0) startGame(Mode::Marathon);
                     if (menuSel == 1) startGame(Mode::Sprint);
@@ -71,9 +87,9 @@ int main(int argc, char** argv) {
                 if (k == sf::Keyboard::Down) pauseSel = (pauseSel + 1) % N;
                 if (k == sf::Keyboard::Escape) pauseSel = 0;
                 if (k == sf::Keyboard::Enter || k == sf::Keyboard::Escape) {
-                    if (pauseSel == 0) { input.reset(); screen = Screen::Playing; }
+                    if (pauseSel == 0) { input.reset(); audio.playMusic(); screen = Screen::Playing; }
                     if (pauseSel == 1) startGame(game.mode);
-                    if (pauseSel == 2) screen = Screen::Menu;
+                    if (pauseSel == 2) { audio.stopMusic(); screen = Screen::Menu; }
                 }
             } else if (screen == Screen::Result) {
                 if (k == sf::Keyboard::Enter)  startGame(game.mode);
@@ -92,7 +108,7 @@ int main(int argc, char** argv) {
                 case Action::HardDrop: game.hardDrop(); fallTimer = 0; break;
                 case Action::Rotate:   game.rotate(); break;
                 case Action::Hold:     game.hold(); break;
-                case Action::Pause:    pauseSel = 0; screen = Screen::Paused; break;
+                case Action::Pause:    pauseSel = 0; audio.pauseMusic(); screen = Screen::Paused; break;
                 }
                 if (game.over || game.won || screen != Screen::Playing) break;
             }
@@ -103,14 +119,27 @@ int main(int argc, char** argv) {
                 if (fallTimer >= game.fallInterval()) { fallTimer = 0; game.tick(); }
             }
 
+            // phat tieng va hieu ung theo su kien
+            for (GameEvent ev : game.events) {
+                audio.onEvent(ev);
+                if (ev == GameEvent::LineClear || ev == GameEvent::Tetris)
+                    for (int r : game.clearedRows) particles.burstRow(r, th);
+                if (ev == GameEvent::Tetris) particles.shake(6.f);
+            }
             game.events.clear();
 
-            if (game.over || game.won) screen = Screen::Result;
+            if (game.over || game.won) {
+                if (game.mode != Mode::Sprint || game.won)   // Sprint thua thi khong ghi
+                    scores.add({ game.mode, game.score, game.lines, game.elapsed, today() });
+                screen = Screen::Result;
+            }
         }
+        particles.update(dt);
 
         // ---------- ve ----------
         window.clear(th.bg);
-        renderer.drawGame(window, game, th, { 0.f, 0.f });
+        renderer.drawGame(window, game, th, particles.shakeOffset());
+        particles.draw(window);
         if (screen == Screen::Menu)
             renderer.drawMenu(window, "TETRIS",
                 { "Marathon", "Sprint 40 hàng", "Ultra 2 phút", std::string("Theme: ") + th.name, "Thoát" },
