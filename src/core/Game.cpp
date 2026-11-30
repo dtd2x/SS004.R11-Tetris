@@ -133,5 +133,11 @@ int Game::ghostY() {
 void Game::lockPiece() {
     events.push_back(GameEvent::Lock);
     removeLine();
+    if (mode == Mode::Sprint && lines >= 40) {
+        won = true;
+        events.push_back(GameEvent::Win);
+        return;                        // ket thuc, khong sinh khoi moi
+    }
     spawn();
 }
+
