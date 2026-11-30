@@ -10,7 +10,9 @@ bool Audio::load() {
         loaded[i] = buf[i].loadFromFile(assetPath(std::string("sounds/") + FILES[i]));
         all = all && loaded[i];
     }
-    return all;
+    hasMusic = music.openFromFile(assetPath("sounds/music.ogg"));
+    if (hasMusic) { music.setLoop(true); music.setVolume(40.f); }
+    return all && hasMusic;
 }
 
 void Audio::play(Sfx s) {
@@ -33,14 +35,14 @@ void Audio::onEvent(GameEvent e) {
     case GameEvent::Tetris:    play(TETRIS); break;
     case GameEvent::LevelUp:   play(LEVEL_UP); break;
     case GameEvent::Hold:      play(HOLD); break;
-    case GameEvent::GameOver:  play(GAME_OVER); break;
-    case GameEvent::Win:       play(WIN); break;
+    case GameEvent::GameOver:  play(GAME_OVER); stopMusic(); break;
+    case GameEvent::Win:       play(WIN); stopMusic(); break;
     }
 }
 
 void Audio::playMenu()  { play(MENU); }
-void Audio::playMusic() {}
-void Audio::pauseMusic(){}
-void Audio::stopMusic() {}
-void Audio::setMusicVolume(float) {}
+void Audio::playMusic() { if (hasMusic && music.getStatus() != sf::Music::Playing) music.play(); }
+void Audio::pauseMusic(){ if (hasMusic) music.pause(); }
+void Audio::stopMusic() { if (hasMusic) music.stop(); }
+void Audio::setMusicVolume(float v) { music.setVolume(v); }
 void Audio::setSfxVolume(float v)   { sfxVolume = v; }
