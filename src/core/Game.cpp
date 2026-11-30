@@ -132,12 +132,22 @@ int Game::ghostY() {
 
 void Game::lockPiece() {
     events.push_back(GameEvent::Lock);
-    removeLine();
-    if (mode == Mode::Sprint && lines >= 40) {
-        won = true;
-        events.push_back(GameEvent::Win);
-        return;                        // ket thuc, khong sinh khoi moi
+    int n = removeLine();
+    if (n > 0) {
+        static const int POINTS[5] = { 0, 100, 300, 500, 800 };
+        score += POINTS[n] * level;
+        lines += n;
+        events.push_back(n == 4 ? GameEvent::Tetris : GameEvent::LineClear);
+        int newLevel = lines / 10 + 1;
+        if (newLevel > level) {
+            level = newLevel;
+            events.push_back(GameEvent::LevelUp);
+        }
+        if (mode == Mode::Sprint && lines >= 40) {
+            won = true;
+            events.push_back(GameEvent::Win);
+            return;
+        }
     }
     spawn();
 }
-
