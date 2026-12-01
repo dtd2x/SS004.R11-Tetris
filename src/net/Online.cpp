@@ -67,7 +67,7 @@ void Online::run(std::function<void()> job) {
         std::lock_guard<std::mutex> lock(mtx);
         if (working) return;                 // dang co yeu cau khac, bo qua
         working = true;
-        msg = "Dang tai...";
+        msg = "Đang tải...";
     }
     if (worker.joinable()) worker.join();
     worker = std::thread([this, job] {
@@ -83,7 +83,7 @@ void Online::fetchTop(Mode m) {
         bool ok = send(sf::Http::Request::Get, std::string("/api/top?mode=") + modeName(m), "", reply);
         std::lock_guard<std::mutex> lock(mtx);
         if (ok) { boards[int(m)] = parseTop(reply); msg = ""; }
-        else msg = "Khong ket noi duoc";
+        else msg = "Không kết nối được";
     });
 }
 
@@ -96,10 +96,10 @@ void Online::submit(const std::string& name, Mode m, int score, int lines, float
         bool ok = send(sf::Http::Request::Post, "/api/score", body, reply);
         bool okTop = ok && send(sf::Http::Request::Get, std::string("/api/top?mode=") + modeName(m), "", topReply);
         std::lock_guard<std::mutex> lock(mtx);
-        if (!ok) { msg = "Khong ket noi duoc"; return; }
+        if (!ok) { msg = "Không kết nối được"; return; }
         int rank = 0;
         std::sscanf(reply.c_str(), "ok\t%d", &rank);
-        msg = rank > 0 ? "Hang " + std::to_string(rank) + " online" : "Da gui diem";
+        msg = rank > 0 ? "Hạng " + std::to_string(rank) + " online" : "Đã gửi điểm";
         if (okTop) boards[int(m)] = parseTop(topReply);
     });
 }

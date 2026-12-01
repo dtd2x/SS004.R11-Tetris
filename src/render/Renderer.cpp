@@ -105,23 +105,79 @@ void Renderer::drawMenu(sf::RenderWindow& win, const std::string& title,
     }
 }
 
-void Renderer::drawResult(sf::RenderWindow& win, const Game& g, const HighScore& hs, const Theme& th) {
+static std::string shorten(const std::string& utf8, std::size_t maxChars) {
+    sf::String s = sf::String::fromUtf8(utf8.begin(), utf8.end());
+    if (s.getSize() <= maxChars) return utf8;
+    s = s.substring(0, maxChars - 1) + sf::String(L"\u2026");
+    auto u = s.toUtf8();
+    return std::string(u.begin(), u.end());
+}
+
+void Renderer::drawResult(sf::RenderWindow& win, const Game& g, const HighScore& hs,
+                          const std::vector<OnlineEntry>& online, const std::string& onlineStatus,
+                          const Theme& th) {
     sf::RectangleShape shade({ float(WIN_W), float(WIN_H) });
-    shade.setFillColor(sf::Color(0, 0, 0, 190));
+    shade.setFillColor(sf::Color(0, 0, 0, 200));
     win.draw(shade);
-    drawText(win, g.won ? "HOÀN THÀNH!" : "GAME OVER", WIN_W / 2.f, 60, 40, th.accent, true);
+    drawText(win, g.won ? "HOÀN THÀNH!" : "GAME OVER", WIN_W / 2.f, 50, 40, th.accent, true);
     char buf[96];
     std::snprintf(buf, sizeof buf, "Điểm %d  ·  %d hàng  ·  %.1f giây", g.score, g.lines, g.elapsed);
-    drawText(win, buf, WIN_W / 2.f, 120, 20, th.text, true);
-    drawText(win, "TOP 10", WIN_W / 2.f, 170, 22, th.accent, true);
+    drawText(win, buf, WIN_W / 2.f, 108, 20, th.text, true);
+
+    const bool sprint = g.mode == Mode::Sprint;
+    const float rowY = 195.f, rowH = 27.f;
+    const sf::Color dim(th.text.r, th.text.g, th.text.b, 150);
+
+    // cot trai: top 10 tren may
+    const float lx = 40.f;
+    drawText(win, "TRÊN MÁY", lx, 155, 20, th.accent);
     auto top = hs.top(g.mode);
     for (size_t i = 0; i < top.size(); i++) {
         const ScoreEntry& e = top[i];
-        if (g.mode == Mode::Sprint)
-            std::snprintf(buf, sizeof buf, "%2zu. %6.1f s   %s", i + 1, e.seconds, e.date.c_str());
-        else
-            std::snprintf(buf, sizeof buf, "%2zu. %7d   %s", i + 1, e.score, e.date.c_str());
-        drawText(win, buf, WIN_W / 2.f, 205.f + i * 28.f, 18, th.text, true);
+        float y = rowY + i * rowH;
+        std::snprintf(buf, sizeof buf, "%zu.", i + 1);
+        drawText(win, buf, lx, y, 17, dim);
+        if (sprint) std::snprintf(buf, sizeof buf, "%.1f s", e.seconds);
+        else        std::snprintf(buf, sizeof buf, "%d", e.score);
+        drawText(win, buf, lx + 36, y, 17, th.text);
+        drawText(win, e.date, lx + 150, y, 17, dim);
     }
-    drawText(win, "Enter: chơi lại    Esc: về menu", WIN_W / 2.f, 520, 18, th.text, true);
+
+    // cot phai: top 10 online (ten dai thi cat bot cho khoi de len cot diem)
+    const float rx = 380.f;
+    drawText(win, "ONLINE", rx, 155, 20, th.accent);
+    for (size_t i = 0; i < online.size() && i < 10; i++) {
+        const OnlineEntry& e = online[i];
+        float y = rowY + i * rowH;
+        std::snprintf(buf, sizeof buf, "%zu.", i + 1);
+        drawText(win, buf, rx, y, 17, dim);
+        drawText(win, shorten(e.name, 12), rx + 36, y, 17, th.text);
+        if (sprint) std::snprintf(buf, sizeof buf, "%.1f s", e.seconds);
+        else        std::snprintf(buf, sizeof buf, "%d", e.score);
+        drawText(win, buf, rx + 230, y, 17, th.text);
+    }
+    if (!onlineStatus.empty())
+        drawText(win, onlineStatus, rx, online.empty() ? rowY : rowY + 10 * rowH + 4, 17, th.accent);
+
+    drawText(win, "Enter: chơi lại    Esc: về menu", WIN_W / 2.f, 580, 18, th.text, true);
+}
+
+void Renderer::drawNameInput(sf::RenderWindow& win, const std::string& name, const Theme& th) {
+    sf::RectangleShape shade({ float(WIN_W), float(WIN_H) });
+    shade.setFillColor(sf::Color(0, 0, 0, 200));
+    win.draw(shade);
+    drawText(win, "TÊN NGƯỜI CHƠI", WIN_W / 2.f, 150, 36, th.accent, true);
+    drawText(win, "Tên này hiện trên bảng xếp hạng online", WIN_W / 2.f, 210, 18, th.text, true);
+
+    sf::RectangleShape box({ 360.f, 52.f });
+    box.setPosition(WIN_W / 2.f - 180.f, 270.f);
+    box.setFillColor(th.boardBg);
+    box.setOutlineThickness(2.f);
+    box.setOutlineColor(th.accent);
+    win.draw(box);
+    drawText(win, name + "_", WIN_W / 2.f, 280, 26, th.text, true);
+
+    drawText(win, "Tối đa 16 ký tự", WIN_W / 2.f, 340, 16,
+             sf::Color(th.text.r, th.text.g, th.text.b, 150), true);
+    drawText(win, "Enter: xong    Esc: bỏ qua", WIN_W / 2.f, 420, 18, th.text, true);
 }
