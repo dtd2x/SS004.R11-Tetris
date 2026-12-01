@@ -16,7 +16,9 @@ void Particles::burstRow(int row, const Theme& th) {
         }
 }
 
-void Particles::shake(float) {
+void Particles::shake(float strength) {
+    shakeStrength = strength;
+    shakeTime = 0.25f;
 }
 
 void Particles::update(float dt) {
@@ -27,6 +29,13 @@ void Particles::update(float dt) {
     }
     for (size_t i = 0; i < ps.size();)
         if (ps[i].life <= 0) { ps[i] = ps.back(); ps.pop_back(); } else i++;
+
+    if (shakeTime > 0) {
+        shakeTime -= dt;
+        offset = { frand(-shakeStrength, shakeStrength), frand(-shakeStrength, shakeStrength) };
+    } else {
+        offset = { 0, 0 };
+    }
 }
 
 void Particles::draw(sf::RenderWindow& win) const {
