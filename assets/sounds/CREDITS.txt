@@ -1,0 +1,20 @@
+Nguon am thanh (tat ca deu CC0 - Public Domain, https://creativecommons.org/publicdomain/zero/1.0/)
+
+Hieu ung: "The Essential Retro Video Game Sound Effects Collection [512 sounds]" - Juhani Junkala (SubspaceAudio)
+https://opengameart.org/content/512-sound-effects-8-bit-style
+
+move.wav      <- sfx_menu_move1.wav
+rotate.wav    <- sfx_sounds_Blip7.wav
+harddrop.wav  <- sfx_sounds_impact1.wav
+lock.wav      <- sfx_sounds_impact5.wav
+line.wav      <- sfx_coin_double1.wav
+tetris.wav    <- sfx_sounds_fanfare2.wav
+levelup.wav   <- sfx_sounds_powerup2.wav
+hold.wav      <- sfx_sound_neutral1.wav
+gameover.wav  <- sfx_sounds_falling1.wav
+win.wav       <- sfx_sounds_fanfare3.wav
+menu.wav      <- sfx_menu_select1.wav
+
+Nhac nen: "8-bit Cave Loop" - Frenchyboy
+https://opengameart.org/content/8-bit-cave-loop-0
+music.ogg     <- CaveLoop.wav (chuyen sang .ogg)
