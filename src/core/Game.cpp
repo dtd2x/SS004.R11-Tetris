@@ -150,6 +150,10 @@ void Game::tick() {
 void Game::update(float dt) {
     if (over || won) return;
     elapsed += dt;
+    if (mode == Mode::Ultra && elapsed >= 120.f) {
+        won = true;
+        events.push_back(GameEvent::Win);
+    }
 }
 
 int Game::fallInterval() const {
@@ -185,6 +189,11 @@ void Game::lockPiece() {
         if (newLevel > level) {
             level = newLevel;
             events.push_back(GameEvent::LevelUp);
+        }
+        if (mode == Mode::Sprint && lines >= 40) {
+            won = true;
+            events.push_back(GameEvent::Win);
+            return;
         }
     }
     spawn();
