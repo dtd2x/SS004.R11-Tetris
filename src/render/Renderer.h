@@ -1,6 +1,7 @@
 #pragma once
 #include "../core/Game.h"
 #include "../core/HighScore.h"
+#include "../net/Online.h"
 #include "Theme.h"
 #include <SFML/Graphics.hpp>
 #include <string>
@@ -17,8 +18,13 @@ public:
     void drawMenu(sf::RenderWindow& win, const std::string& title,
                   const std::vector<std::string>& items, int selected, const Theme& th);
 
-    // Lop phu len tren board: game over / thang, kem bang top 10 cua mode vua choi
-    void drawResult(sf::RenderWindow& win, const Game& g, const HighScore& hs, const Theme& th);
+    // Lop phu len tren board: game over / thang, top 10 tren may (trai) va top 10 online (phai)
+    void drawResult(sf::RenderWindow& win, const Game& g, const HighScore& hs,
+                    const std::vector<OnlineEntry>& online, const std::string& onlineStatus,
+                    const Theme& th);
+
+    // O nhap ten nguoi choi (dung cho bang xep hang online)
+    void drawNameInput(sf::RenderWindow& win, const std::string& name, const Theme& th);
 
 private:
     sf::Font font;
